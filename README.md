@@ -14,3 +14,9 @@ This branch is never part of a pull request. Each folder is named after its issu
   the parts before the move (`main-26624-1-mated.png`), after OK on main, where it snaps back
   (`main-26624-2-after-ok.png`), and after OK with the fix in tangency-labs/solidcraft#26672
   (`branch-26624-2-after-ok.png`).
+- `26882/`: the issue's FreeCAD file (20 one-millimetre squares in one sketch, no Pad, saved without the
+  sketch's internal faces) opened with File > Open's flow (`ui.file`): on main the open fails with
+  "STEP import: no bodies (the file has no solids)" (`main-26882-0-open-refused.png`) and leaves an empty
+  design (`main-26882-1-after-open.png`); with the fix in tangency-labs/solidcraft#26887 the sketch comes in
+  with the warning "the file has no solids, so only its sketches were imported" (`branch-26882-0-open-warning.png`),
+  in the file's component (`branch-26882-1-sketch-in-browser.png`).
