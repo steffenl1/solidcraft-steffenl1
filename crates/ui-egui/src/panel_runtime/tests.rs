@@ -14877,6 +14877,25 @@ fn plugin_panels_docked_beside_a_sized_side_section_get_a_usable_height() {
 }
 
 #[test]
+fn plugin_panels_docked_with_no_sized_neighbour_keep_their_content_height() {
+    let mut h = plugin_panel_harness();
+    h.call("ui.resize", serde_json::json!({"width":1600,"height":1000}));
+    h.frames(2);
+    let mut panel = plugin_table_snapshot();
+    panel.panel.zones = vec![solidcraft_engine::plugin::ui::DockZone::Right];
+    let instance = InstanceId(super::plugin::registration(&panel).unwrap().kind.0);
+    install_plugin_panel(&mut h.app, panel);
+    h.frames(3);
+    let layout = h.app.panel_runtime().unwrap().layout().layout();
+    let section = layout.containing(&instance).unwrap();
+    assert!(
+        !layout.sections.iter().any(|other| other.id != section.id && other.column == section.column && other.preferred_extent.is_some()),
+        "no section in the column has a size the user set"
+    );
+    assert_eq!(section.preferred_extent, None, "the panel's height still follows its content");
+}
+
+#[test]
 fn plugin_panels_failed_open_does_not_starve_a_later_close() {
     let mut h = plugin_panel_harness();
     let closing = plugin_table_snapshot();

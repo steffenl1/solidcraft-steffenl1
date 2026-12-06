@@ -280,9 +280,10 @@ fn sync_visibility(app: &mut crate::SolveApp, state: &PluginState, id: String, p
     Ok(())
 }
 
-/// A side section a plugin panel just got for itself asks for its default height, as if the user
-/// had sized it. A column shares out its height to sized sections first, so without this the new
-/// section next to a section the user sized can be left with only its title bar (#26931).
+/// A side section a plugin panel just got for itself, in a column where another section has a size
+/// the user set, asks for its default height as if the user had sized it. A column shares out its
+/// height to sized sections first, so without this the new section can be left with only its title
+/// bar (#26931). With no sized neighbour the section keeps its content-driven height.
 fn claim_default_height(app: &mut crate::SolveApp, instance: &InstanceId, height: f32) -> PanelResult<()> {
     let integration = app.panel_runtime.as_ref().ok_or_else(|| error(Rule::Lifecycle, "plugin panel host missing"))?;
     let layout = integration.runtime.layout().layout();
@@ -290,10 +291,15 @@ fn claim_default_height(app: &mut crate::SolveApp, instance: &InstanceId, height
     if !section.location.zone().side() || section.tabs.len() != 1 || section.preferred_extent.is_some() {
         return Ok(());
     }
-    let width = match &section.column {
-        Some(column) => layout.column(column)?.width,
-        None => section.size.width,
+    let Some(column) = &section.column else {
+        return Ok(());
     };
+    let sized_neighbour =
+        layout.sections.iter().any(|other| other.id != section.id && other.column == section.column && other.preferred_extent.is_some());
+    if !sized_neighbour {
+        return Ok(());
+    }
+    let width = layout.column(column)?.width;
     let mutation = Mutation::SetSize { section: section.id.clone(), size: Size { width, height } };
     let revision = integration.runtime.layout().inspect().revision;
     app.dispatch_panel_layout(LayoutAction::Apply { expected_revision: Some(revision), mutations: vec![mutation] })?;
