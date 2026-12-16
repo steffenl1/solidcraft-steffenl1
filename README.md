@@ -24,3 +24,6 @@ This branch is never part of a pull request. Each folder is named after its issu
   sketch's profile picked by a click. Main: no Normal to Selection row (`before-1-menu.png`), and Ctrl+8 is refused
   (`before-2-result.png`). With the fix in tangency-labs/solidcraft#33779: the row (`after-1-menu.png`), the view
   after it (`after-2-result.png`), and the menu in an 800 x 500 window (`after-3-small.png`).
+- `27764/`: a Boundary Fill (orange) made in the component Half from a 20 mm cube and a plane of the root, after
+  Half was moved 50 mm along X: on main the fill stays in the cube (`main-27764-bf-moved.png`), with the fix in
+  tangency-labs/solidcraft#33766 it moves with its component (`branch-27764-bf-moved.png`).
