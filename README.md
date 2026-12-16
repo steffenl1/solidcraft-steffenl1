@@ -20,3 +20,7 @@ This branch is never part of a pull request. Each folder is named after its issu
   design (`main-26882-1-after-open.png`); with the fix in tangency-labs/solidcraft#26887 the sketch comes in
   with the warning "the file has no solids, so only its sketches were imported" (`branch-26882-0-open-warning.png`),
   in the file's component (`branch-26882-1-sketch-in-browser.png`).
+- `33732/`: a 60 x 40 x 20 mm box with a finished rectangle sketch on its top face, SolidWorks navigation, the
+  sketch's profile picked by a click. Main: no Normal to Selection row (`before-1-menu.png`), and Ctrl+8 is refused
+  (`before-2-result.png`). With the fix in tangency-labs/solidcraft#33779: the row (`after-1-menu.png`), the view
+  after it (`after-2-result.png`), and the menu in an 800 x 500 window (`after-3-small.png`).
