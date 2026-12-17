@@ -27,3 +27,5 @@ This branch is never part of a pull request. Each folder is named after its issu
 - `27764/`: a Boundary Fill (orange) made in the component Half from a 20 mm cube and a plane of the root, after
   Half was moved 50 mm along X: on main the fill stays in the cube (`main-27764-bf-moved.png`), with the fix in
   tangency-labs/solidcraft#33766 it moves with its component (`branch-27764-bf-moved.png`).
+- `33751/`: opening `page.html`: on main the message ends with an unrelated HDR error (`main-33751-html-open.png`), with
+  the fix in tangency-labs/solidcraft#33785 it ends after the advice (`branch-33751-html-open.png`).
