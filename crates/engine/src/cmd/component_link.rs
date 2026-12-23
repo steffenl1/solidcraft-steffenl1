@@ -12130,6 +12130,8 @@ mod tests {
 
     #[test]
     fn parallel_left_out_open_and_update_links_are_deterministic_and_deduplicate_shared_parts() {
+        // Update Links leaves the unchanged leaf unevaluated only while its READS entry stays (#29786, #37675).
+        let _reads_guard = READS_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("solidcraft-par-links-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
