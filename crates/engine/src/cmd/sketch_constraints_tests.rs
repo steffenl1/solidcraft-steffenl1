@@ -2315,7 +2315,7 @@ fn evaluated_arc_length(s: &Session, feature: u64, arc: &str) -> f64 {
     let state = s.model.state();
     let sk = &state.sketch(feature).unwrap().sketch;
     match sk.segs(sk.curve_index(arc).unwrap()).first() {
-        Some(cad_values::Seg2::Arc { radius, sweep, .. }) => radius * sweep,
+        Some(arc @ cad_values::Seg2::Arc { .. }) => arc.length(),
         other => panic!("{arc} is no arc: {other:?}"),
     }
 }
