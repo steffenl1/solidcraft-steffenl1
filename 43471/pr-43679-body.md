@@ -45,6 +45,6 @@ Changes a default: no
 - `cargo test -p solidcore-tess --release`: 222 passed, 2 ignored (lib), and its integration tests (6 + 1) pass.
 - Each commit alone: with the first fix only, the case 1 test passes and the case 2 test still fails; with both, both pass.
 - `cargo clippy -p solidcore-tess --all-targets -- -D warnings` and `cargo fmt --all --check`: clean.
-- `cargo xtask ci`: running (claude-pc); its result goes here when it ends.
+- `cargo xtask ci` on 7f9be72530 (on main 17ae97e631): all 23 gates pass. Tests: 51615 run, 51602 pass, 355 skipped; the 13 that fail are the ones already failing on main (the known-failing list: 3 corner-blend tests in kernel-solidcore, 9 `sheet_3d_first` tests and `fillet_fit_taper_closes_to_a_point` in engine), so no regression.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
