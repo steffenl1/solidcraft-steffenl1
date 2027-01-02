@@ -12,6 +12,7 @@
 
 use crate::drawn_twice::{Drawings, LeaveOut};
 use cad_geom::det::DetMath;
+use cad_geom::runs_along::stays_within;
 use solidcraft_geom::prelude::*;
 use std::collections::HashSet;
 use std::f64::consts::{PI, TAU};
@@ -755,13 +756,10 @@ fn runs_into_shared_end(
         return false;
     }
     let on_end = |p: Vec2| end_param(on, p, tol).is_some();
-    // How far the curve between the ends of the chord, sampled inside the span it was sampled
-    // at, gets from `on` (`None`: its span is unknown).
-    let span_off = |(ci, k, j, _): Piece| -> Option<f64> {
+    let span_off = |(ci, k, j, _): Piece| -> Option<(f64, bool)> {
         let seg = exact.get(&ci)?.get(k)?;
         let at = places.get(&(ci, k))?;
-        let (&u0, &u1) = (at.get(j)?, at.get(j + 1)?);
-        Some((1..SPAN_CHECKS).map(|s| on.dist(seg.point_at(u0 + (u1 - u0) * s as f64 / SPAN_CHECKS as f64))).fold(0.0, f64::max))
+        Some(span_off(seg, (*at.get(j)?, *at.get(j + 1)?), on, tol))
     };
     let mut along = |start: usize, forward: bool| -> (bool, f64) {
         // Past `start` the walk keeps to one curve, so what it finds holds for each chord alone.
@@ -781,9 +779,9 @@ fn runs_into_shared_end(
             };
             let far = if forward { b } else { a };
             let span = span_off(piece);
-            let here = on.dist(a).max(on.dist(b)).max(span.unwrap_or(0.0));
+            let here = on.dist(a).max(on.dist(b)).max(span.map_or(0.0, |(off, _)| off));
             seen.push((t, here));
-            if ci != curve || on.dist(far) > tol || span.is_none_or(|d| d > tol) {
+            if ci != curve || on.dist(far) > tol || span.is_none_or(|(off, within)| off > tol || !within) {
                 break (false, 0.0);
             }
             let next = if forward { t.checked_add(1) } else { t.checked_sub(1) };
@@ -805,8 +803,22 @@ fn runs_into_shared_end(
     ahead.is_some_and(|t| leaves(along(t, true))) || behind.is_some_and(|t| leaves(along(t, false)))
 }
 
-/// How many parts [`runs_into_shared_end`] checks the curve of each chord at, inside its span.
+/// How many parts [`span_off`] checks the curve of each chord at, inside its span.
 const SPAN_CHECKS: usize = 8;
+
+/// How far the exact curve `seg` between the parameters `u0` and `u1` of a chord's ends, sampled
+/// at [`SPAN_CHECKS`] parts inside that span, gets from `on`; and whether the whole span, between
+/// those points too, stays within `tol` of it ([`stays_within`]: a curve may bulge out between
+/// the points looked at, #43676 review). A span that is empty or out of order does not stay.
+fn span_off(seg: &Seg2, (u0, u1): (f64, f64), on: &Shape, tol: f64) -> (f64, bool) {
+    let off = (1..SPAN_CHECKS).map(|s| on.dist(seg.point_at(u0 + (u1 - u0) * s as f64 / SPAN_CHECKS as f64))).fold(0.0, f64::max);
+    let on = match *on {
+        Shape::Line { a, b } => Seg2::Line { a, b },
+        Shape::Round { c, r, start, sweep } => Seg2::Arc { center: c, radius: r, start, sweep },
+    };
+    let within = (0.0..1.0).contains(&u0) && u0 < u1 && u1 <= 1.0 && stays_within(&seg.part(u0, u1), &on, tol);
+    (off, within)
+}
 
 /// Parameter of `p` at an end of the shape (lines: 0 or 1), for intersections at end points.
 fn end_param(sh: &Shape, p: Vec2, tol: f64) -> Option<f64> {
@@ -9087,6 +9099,36 @@ mod tests {
         }
         let tip = pieces.iter().filter(|p| p.start.dist(Vec2::new(0.0, 4.0)) < 1e-9 || p.end.dist(Vec2::new(0.0, 4.0)) < 1e-9).count();
         assert_eq!(tip, 2, "the round and the wall's edge meet at (0, 4): {pieces:?}");
+    }
+
+    /// A chord's curve within the tolerance of a line at every point its span is checked at, but
+    /// over it between two of them (#43676 review): its height over the line is
+    /// `k t (1 - t) (0.7 + 0.6 t)`, at most 9.93e-6 at the eighths of the span and 1.0068e-5 at
+    /// t = 0.5705, over NODE_TOL. It does not run into the line's end, so the joint still cuts it.
+    #[test]
+    fn a_chord_whose_curve_bulges_off_a_line_between_the_points_checked_does_not_run_into_it() {
+        let k = 3.942070221e-5;
+        let seg = Seg2::Cubic {
+            p0: Vec2::new(0.0, 0.0),
+            p1: Vec2::new(1.0 / 3.0, k * 0.7 / 3.0),
+            p2: Vec2::new(2.0 / 3.0, k * 1.3 / 3.0),
+            p3: Vec2::new(1.0, 0.0),
+        };
+        let on = Shape::Line { a: Vec2::new(0.0, 0.0), b: Vec2::new(1.0, 0.0) };
+        let (off, within) = span_off(&seg, (0.0, 1.0), &on, NODE_TOL);
+        assert!(off <= 9.933e-6, "{off}");
+        assert!(on.dist(seg.point_at(0.5705)) > NODE_TOL);
+        assert!(!within, "bulges out between the points checked");
+        // The same curve a tenth as high stays within it, over part of the span too.
+        let low = Seg2::Cubic {
+            p0: Vec2::new(0.0, 0.0),
+            p1: Vec2::new(1.0 / 3.0, k * 0.07 / 3.0),
+            p2: Vec2::new(2.0 / 3.0, k * 0.13 / 3.0),
+            p3: Vec2::new(1.0, 0.0),
+        };
+        assert!(span_off(&low, (0.0, 1.0), &on, NODE_TOL).1);
+        assert!(span_off(&low, (0.25, 0.5), &on, NODE_TOL).1);
+        assert!(!span_off(&low, (0.5, 0.25), &on, NODE_TOL).1);
     }
 
     #[test]
